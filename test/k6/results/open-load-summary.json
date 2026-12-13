@@ -1,0 +1,268 @@
+{
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "setup": {
+                "name": "setup",
+                "path": "::setup",
+                "id": "5c0f8025f7e0b6654089e5b00e950f1a",
+                "groups": {},
+                "checks": {
+                    "setup status is 200": {
+                        "name": "setup status is 200",
+                        "path": "::setup::setup status is 200",
+                        "id": "831d52c62fdfafadb276cf659e494c93",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "setup body reports ok": {
+                        "name": "setup body reports ok",
+                        "path": "::setup::setup body reports ok",
+                        "id": "6405a83b7f94eadae73d5267b4249cc5",
+                        "passes": 1,
+                        "fails": 0
+                    }
+                }
+            }
+        },
+        "checks": {
+            "register status is 201": {
+                "name": "register status is 201",
+                "path": "::register status is 201",
+                "id": "f57ddd483e45441e8c8271b44196eedd",
+                "passes": 380,
+                "fails": 0
+            },
+            "login status is 200": {
+                "name": "login status is 200",
+                "path": "::login status is 200",
+                "id": "baba87e761865dc93085ee0c1fe25f4c",
+                "passes": 380,
+                "fails": 0
+            },
+            "login returns a token": {
+                "fails": 0,
+                "name": "login returns a token",
+                "path": "::login returns a token",
+                "id": "2e5b0a33f776a133042a73125915db22",
+                "passes": 380
+            },
+            "auth me status is 200": {
+                "fails": 0,
+                "name": "auth me status is 200",
+                "path": "::auth me status is 200",
+                "id": "6213142a2bacee79d8f50172b530f93c",
+                "passes": 380
+            },
+            "products status is 200": {
+                "passes": 380,
+                "fails": 0,
+                "name": "products status is 200",
+                "path": "::products status is 200",
+                "id": "95ed137041ec13c2177bed57482441e5"
+            },
+            "products response has items": {
+                "name": "products response has items",
+                "path": "::products response has items",
+                "id": "82b42e00460790662c52070d9b38758d",
+                "passes": 380,
+                "fails": 0
+            },
+            "search status is 200": {
+                "name": "search status is 200",
+                "path": "::search status is 200",
+                "id": "8846297fcce9a908fddeccf71806615b",
+                "passes": 380,
+                "fails": 0
+            },
+            "search response has items": {
+                "fails": 0,
+                "name": "search response has items",
+                "path": "::search response has items",
+                "id": "5ef23f1441ce796172f7a18f026096cd",
+                "passes": 380
+            }
+        }
+    },
+    "metrics": {
+        "vus_max": {
+            "value": 51,
+            "min": 40,
+            "max": 51
+        },
+        "iterations": {
+            "count": 380,
+            "rate": 11.785028562086676
+        },
+        "http_req_receiving": {
+            "avg": 0.21973156233561272,
+            "min": 0,
+            "med": 0,
+            "max": 13.6726,
+            "p(90)": 0.6648,
+            "p(95)": 1.0256
+        },
+        "vus": {
+            "value": 4,
+            "min": 4,
+            "max": 50
+        },
+        "data_received": {
+            "rate": 45539.42825051781,
+            "count": 1468387
+        },
+        "search_products_duration": {
+            "avg": 1615.8136202631576,
+            "min": 51.115,
+            "med": 2007.214,
+            "max": 2030.3366,
+            "p(90)": 2019.4635,
+            "p(95)": 2021.028435
+        },
+        "application_error_rate{endpoint:search_products}": {
+            "passes": 0,
+            "fails": 380,
+            "thresholds": {
+                "rate<=0.01": false
+            },
+            "value": 0
+        },
+        "http_req_blocked": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.019734981588637557,
+            "min": 0,
+            "med": 0,
+            "max": 10.0476
+        },
+        "http_req_waiting": {
+            "max": 2030.3366,
+            "p(90)": 2007.0546,
+            "p(95)": 2015.0392,
+            "avg": 471.7475329826405,
+            "min": 0,
+            "med": 14.6405
+        },
+        "http_req_duration{endpoint:products_list}": {
+            "p(90)": 814.9990200000001,
+            "p(95)": 815.912965,
+            "avg": 716.9964321052637,
+            "min": 53.2757,
+            "med": 806.3017,
+            "max": 829.7214,
+            "thresholds": {
+                "avg<=400": true
+            }
+        },
+        "http_req_duration{expected_response:true}": {
+            "p(95)": 2015.2085,
+            "avg": 471.9793399789585,
+            "min": 0,
+            "med": 14.8847,
+            "max": 2030.3366,
+            "p(90)": 2007.1689
+        },
+        "dropped_iterations": {
+            "count": 11,
+            "rate": 0.34114556363935117,
+            "thresholds": {
+                "count==0": true
+            }
+        },
+        "http_req_tls_handshaking": {
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0
+        },
+        "data_sent": {
+            "count": 344478,
+            "rate": 10683.376497396037
+        },
+        "application_error_rate{endpoint:products_list}": {
+            "passes": 0,
+            "fails": 380,
+            "thresholds": {
+                "rate<=0.01": false
+            },
+            "value": 0
+        },
+        "http_req_connecting": {
+            "med": 0,
+            "max": 0.98,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.008487427669647555,
+            "min": 0
+        },
+        "http_req_sending": {
+            "avg": 0.012075433982114674,
+            "min": 0,
+            "med": 0,
+            "max": 10.5011,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 1901,
+            "value": 0
+        },
+        "transport_error_rate": {
+            "passes": 0,
+            "fails": 760,
+            "value": 0
+        },
+        "http_req_duration": {
+            "p(90)": 2007.1689,
+            "p(95)": 2015.2085,
+            "avg": 471.9793399789585,
+            "min": 0,
+            "med": 14.8847,
+            "max": 2030.3366,
+            "thresholds": {
+                "avg<=400": true
+            }
+        },
+        "http_req_duration{endpoint:search_products}": {
+            "avg": 1615.8136202631576,
+            "min": 51.115,
+            "med": 2007.214,
+            "max": 2030.3366,
+            "p(90)": 2019.4635,
+            "p(95)": 2021.028435,
+            "thresholds": {
+                "avg<=400": true
+            }
+        },
+        "application_error_rate": {
+            "passes": 0,
+            "fails": 760,
+            "value": 0
+        },
+        "iteration_duration": {
+            "min": 1170.2595,
+            "med": 3842.87495,
+            "max": 3876.1012,
+            "p(90)": 3861.92489,
+            "p(95)": 3863.164245,
+            "avg": 3363.9069944736843
+        },
+        "http_reqs": {
+            "count": 1901,
+            "rate": 58.95615604349151
+        },
+        "checks": {
+            "passes": 3042,
+            "fails": 0,
+            "value": 1
+        }
+    },
+    "setup_data": {
+        "baseUrl": "http://localhost:3000"
+    }
+}
