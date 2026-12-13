@@ -187,7 +187,7 @@ Na rodada aberta foram configuradas 13 iterações/s por 30 s, com 80 VUs prealo
 
 Na rodada fechada, com carga baixa, as mesmas rotas ficaram em cerca de 59 ms. Ou seja, a lentidão aparece com o aumento da carga.
 
-Explicação, prints, trechos de código e métricas estão em [EVIDENCIAS_BONUS.md](EVIDENCIAS_BONUS.md).
+Explicação, prints, trechos de código e métricas estão em [EVIDENCIAS_BONUS.md](EVIDENCIAS_BONUS.md). A mesma evidência, em PDF para entrega, está em [EVIDENCIAS_BONUS.pdf](EVIDENCIAS_BONUS.pdf).
 
 ### Reproduzir a execução do bônus
 
