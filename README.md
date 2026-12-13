@@ -136,3 +136,25 @@ Na rodada aberta salva como `open-load-v60`, foram configuradas 13 iterações/s
 Os thresholds falharem nessa rodada é o resultado esperado da investigação: as duas rotas ultrapassaram o SLO de latência. Os artefatos da execução estão em `test/k6/results/open-load-v60-dashboard.html`, `test/k6/results/open-load-v60-summary.json` e `test/k6/results/open-load-v60-metrics.json`.
 
 Detalhes das requests, métricas e resultados do bônus estão em [EVIDENCIAS_BONUS.md](EVIDENCIAS_BONUS.md).
+
+### Reproduzir a execução do bônus
+
+Com a API já iniciada em outro terminal, execute os comandos abaixo na raiz do projeto, em um terminal PowerShell. Essa configuração reproduz o modelo aberto usado como evidência: 13 iterações por segundo durante 30 segundos, com 60 VUs prealocados e limite de 100.
+
+```powershell
+$env:BASE_URL = 'http://127.0.0.1:3000'
+$env:RUN_MODE = 'open'
+$env:ARRIVAL_RATE = '13'
+$env:DURATION = '30s'
+$env:PREALLOCATED_VUS = '60'
+$env:MAX_VUS = '100'
+$env:K6_WEB_DASHBOARD = 'true'
+$env:K6_WEB_DASHBOARD_EXPORT = 'test/k6/results/open-load-v60-dashboard.html'
+$env:K6_WEB_DASHBOARD_PERIOD = '1s'
+
+k6 run --out json=test/k6/results/open-load-v60-metrics.json --summary-export test/k6/results/open-load-v60-summary.json .\test\k6\main.js
+```
+
+Ao final, o k6 salva o dashboard HTML, as métricas brutas e o sumário nos caminhos configurados acima. Como o teste verifica endpoints que ultrapassam o SLO de 400 ms, é esperado que os thresholds de latência apareçam como falhos e que o k6 encerre com indicação de threshold excedido. Isso é o resultado medido pelo exercício, não um erro de sintaxe do script. Os thresholds de erros de aplicação e de iterações descartadas devem ser avaliados separadamente no resultado.
+
+Uma nova execução com esses mesmos caminhos substitui os três artefatos existentes. Se quiser preservar a rodada atual, copie os arquivos ou altere os nomes de saída antes de rodar novamente.
