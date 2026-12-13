@@ -76,18 +76,33 @@ Os testes usam Jest e Supertest e executam localmente sem serviços externos.
 
 ## Testes de performance com k6
 
+### Estrutura da suíte
+
+```text
+test/k6/
+├── main.js                  # opções, cenários, thresholds, setup() e jornada
+├── config/metrics.js        # métricas de erro (aplicação x transporte)
+├── services/auth.js         # requests de cadastro, login e /auth/me
+├── services/catalog.js      # requests de categorias, produtos e busca
+├── utils/data-generator.js  # geração de usuários únicos
+├── data/search-queries.json # massa de dados externa (termos de busca)
+└── results/                 # dashboards HTML e sumários das execuções
+```
+
 ### Pré-requisitos e execução
 
-Instale Node.js 18 ou superior, npm e k6. O projeto inclui a API e a suíte em `test/k6`; o k6 é uma ferramenta separada do npm.
+Instale Node.js 18 ou superior, npm e [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/). O k6 é instalado à parte, fora do npm.
 
 Na raiz do projeto, inicie a API em um terminal:
 
-```powershell
+```bash
 npm ci
 npm start
 ```
 
-Em outro terminal PowerShell, execute o cenário fechado:
+Em outro terminal, execute o **cenário fechado** (padrão: 5 VUs com ramp-up, platô e ramp-down, 50 s no total).
+
+PowerShell:
 
 ```powershell
 $env:BASE_URL = 'http://127.0.0.1:3000'
@@ -95,66 +110,113 @@ $env:RUN_MODE = 'closed'
 k6 run .\test\k6\main.js
 ```
 
-Para executar o cenário aberto com baixa taxa de validação:
+Bash (Linux, macOS ou Git Bash):
+
+```bash
+BASE_URL=http://127.0.0.1:3000 RUN_MODE=closed k6 run test/k6/main.js
+```
+
+Para executar o **cenário aberto** com uma taxa baixa, só para validação:
+
+PowerShell:
 
 ```powershell
 $env:RUN_MODE = 'open'
 $env:ARRIVAL_RATE = '1'
 $env:DURATION = '10s'
-$env:PREALLOCATED_VUS = '2'
-$env:MAX_VUS = '5'
+$env:PREALLOCATED_VUS = '5'
+$env:MAX_VUS = '10'
 k6 run .\test\k6\main.js
 ```
 
-A URL base padrão é `http://127.0.0.1:3000`. `RUN_MODE` seleciona o cenário fechado ou aberto; a taxa, duração e capacidade de VUs do cenário aberto podem ser ajustadas pelas variáveis de ambiente. A API usa dados em memória; reinicie-a antes de outra rodada para restaurar o estado inicial.
+Bash:
+
+```bash
+RUN_MODE=open ARRIVAL_RATE=1 DURATION=10s PREALLOCATED_VUS=5 MAX_VUS=10 k6 run test/k6/main.js
+```
+
+Para gerar o dashboard HTML de qualquer execução, adicione `K6_WEB_DASHBOARD=true` e `K6_WEB_DASHBOARD_EXPORT=<arquivo>.html`.
+
+Variáveis de ambiente aceitas:
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `BASE_URL` | `http://127.0.0.1:3000` | Endereço da API |
+| `RUN_MODE` | `closed` | `closed` (modelo fechado) ou `open` (modelo aberto) |
+| `CLOSED_VUS` | `5` | Alvo de VUs do cenário fechado |
+| `ARRIVAL_RATE` | `1` | Iterações por segundo do cenário aberto |
+| `DURATION` | `10s` | Duração do cenário aberto |
+| `PREALLOCATED_VUS` | `2` | VUs prealocados do cenário aberto |
+| `MAX_VUS` | `5` | Limite de VUs do cenário aberto |
+
+A API guarda os dados em memória. Reinicie a API antes de outra rodada se quiser voltar ao estado inicial.
 
 ### Onde cada conceito do trabalho foi aplicado
 
-- **Ramp-up e ramp-down com stages:** `test/k6/main.js`, cenário `closed_journey`, executor `ramping-vus` e estágios que sobem de 0 para 1 VU e depois descem para 0.
-- **Think Time:** `sleep(1)` em `test/k6/main.js`, entre a autenticação e a consulta autenticada.
-- **Checks:** `test/k6/main.js` valida status e conteúdo de `/status`, cadastro, login, token, perfil, produtos e busca.
-- **Thresholds:** `test/k6/main.js` define média HTTP global de até 400 ms, média de até 400 ms para cada endpoint analisado, taxa de erro de aplicação de até 1% por endpoint e zero `dropped_iterations`.
-- **Dados únicos para cadastro:** o email combina `Date.now()`, `exec.vu.idInTest` e `exec.vu.iterationInInstance` em `test/k6/main.js`, evitando reutilizar o mesmo email entre iterações.
-- **Reaproveitamento de dados de requests:** o token recebido de `POST /auth/login` é lido e enviado como `Authorization: Bearer ...` para `GET /auth/me`.
-- **Variáveis de ambiente:** `BASE_URL`, `RUN_MODE`, `ARRIVAL_RATE`, `DURATION`, `PREALLOCATED_VUS` e `MAX_VUS` são lidas em `test/k6/main.js`.
-- **Massa externa com SharedArray:** `test/k6/data/search-queries.json` contém termos de busca. `test/k6/main.js` carrega o arquivo com `SharedArray` e escolhe um termo para `/search/products`.
-- **Função setup():** `setup()` em `test/k6/main.js` verifica `/status` uma vez e retorna `baseUrl` para a função principal.
-- **Métricas customizadas:** `search_products_duration` é uma `Trend` definida em `test/k6/main.js`. `application_error_rate` e `transport_error_rate` são `Rate` definidas em `test/k6/config/metrics.js` e registradas por endpoint.
-- **Modelo fechado:** `closed_journey` em `test/k6/main.js` usa `ramping-vus`, baseado em VUs que repetem a jornada.
-- **Modelo aberto:** `open_journey` em `test/k6/main.js` usa `constant-arrival-rate`, selecionado com `RUN_MODE=open`.
-- **Modularização:** `test/k6/services/catalog.js` contém as chamadas HTTP de `/products` e `/search/products`; `test/k6/config/metrics.js` centraliza a medição das taxas de erro.
+| Conceito | Onde e como foi aplicado |
+|---|---|
+| **Ramp-up e ramp-down (stages)** | `test/k6/main.js`, cenário `closed_journey` (`ramping-vus`): `stages` sobem de 0 a 5 VUs em 15 s (ramp-up), mantêm 5 VUs por 20 s (platô) e descem a 0 em 15 s (ramp-down). |
+| **Think Time (sleep)** | `test/k6/main.js`: `sleep(1)` depois do login (antes de consultar `/auth/me`) e `sleep(1)` entre a listagem de produtos e a busca, simulando o tempo de leitura do usuário. |
+| **Checks** | `test/k6/main.js` valida status HTTP e conteúdo das respostas: `/status` e `/categories` no `setup()`, cadastro (201), login (200 e token presente), `/auth/me` (200 e e-mail do usuário cadastrado), produtos e busca (200 e lista `items`). |
+| **Thresholds** | `test/k6/main.js`, `options.thresholds`: média HTTP global ≤ 400 ms, média ≤ 400 ms por endpoint (`products_list`, `search_products`), erro de aplicação ≤ 1% por endpoint, checks ≥ 99% e `dropped_iterations == 0`. |
+| **Geração dinâmica de dados únicos** | `test/k6/utils/data-generator.js`, `generateUniqueUser()`: o nome e o e-mail combinam `Date.now()`, `exec.vu.idInTest` e `exec.vu.iterationInInstance`, então cada iteração cadastra um usuário novo, sem conflito 409. |
+| **Reaproveitamento de dados de outra request** | `test/k6/main.js`: o `token` retornado por `POST /auth/login` é extraído com `loginResponse.json('token')` e enviado como `Authorization: Bearer <token>` em `GET /auth/me` (`services/auth.js`). As categorias retornadas por `GET /categories` no `setup()` também são reaproveitadas como filtro em `GET /products`. |
+| **Variáveis de ambiente** | `test/k6/main.js` lê `BASE_URL`, `RUN_MODE`, `CLOSED_VUS`, `ARRIVAL_RATE`, `DURATION`, `PREALLOCATED_VUS` e `MAX_VUS` com `__ENV` (veja a tabela acima). |
+| **Massa de dados externa com SharedArray (Data Driven Test)** | `test/k6/data/search-queries.json` tem 10 termos de busca. `test/k6/main.js` carrega o arquivo uma vez com `new SharedArray(...)`, que é compartilhado entre os VUs, e cada iteração usa um termo diferente em `/search/products`. |
+| **Função setup()** | `test/k6/main.js`, `setup()`: executa uma única vez antes da carga, verifica se a API está no ar (`/status`, interrompe o teste se não estiver), busca as categorias em `GET /categories` e devolve `{ baseUrl, categories }` para todos os VUs. |
+| **Métricas customizadas** | `test/k6/main.js`: `search_products_duration` (`Trend`) e `users_registered_total` (`Counter`). `test/k6/config/metrics.js`: `application_error_rate` e `transport_error_rate` (`Rate`), registradas com a tag `endpoint`. |
+| **Modelo fechado (VUs)** | `test/k6/main.js`, cenário `closed_journey`, executor `ramping-vus`: a carga é definida pela quantidade de usuários virtuais que repetem a jornada. É o modo padrão (`RUN_MODE=closed`). |
+| **Modelo aberto (throughput)** | `test/k6/main.js`, cenário `open_journey`, executor `constant-arrival-rate`: a carga é definida pela taxa de chegada (`ARRIVAL_RATE` iterações/s), independente do tempo de resposta. É selecionado com `RUN_MODE=open`. |
+| **Modularização** | As requests ficam em `test/k6/services/auth.js` e `test/k6/services/catalog.js`, a geração de dados em `test/k6/utils/data-generator.js`, as métricas de erro em `test/k6/config/metrics.js` e a massa em `test/k6/data/`. O `main.js` só orquestra cenários, thresholds e jornada. |
+
+### Dashboards das execuções
+
+- Modelo fechado (5 VUs, todos os thresholds aprovados): [`test/k6/results/closed-load-dashboard.html`](test/k6/results/closed-load-dashboard.html)
+- Modelo aberto, usado no bônus (13 iterações/s): [`test/k6/results/open-load-dashboard.html`](test/k6/results/open-load-dashboard.html)
+
+Para ver um dashboard, abra o arquivo HTML no navegador.
 
 ### Bônus: SLO e resultado observado
 
-A análise do bônus usa requests válidas e tags por endpoint. A métrica de aplicação conta respostas HTTP 4xx/5xx; falhas sem status HTTP são registradas separadamente como transporte.
+A análise do bônus usa requests válidas e tags por endpoint. A métrica de aplicação conta respostas HTTP 4xx/5xx, e falhas sem status HTTP são registradas à parte, como erro de transporte.
 
-Na rodada aberta salva como `open-load-v60`, foram configuradas 13 iterações/s por 30 s, 60 VUs prealocados e limite de 100. Foram concluídas 391 iterações, sem iterações descartadas, com 1.956 requests HTTP (60,80 requests/s). Os checks passaram e as taxas de erro de aplicação e transporte ficaram em 0%. Os thresholds de latência foram excedidos:
+Na rodada aberta foram configuradas 13 iterações/s por 30 s, com 80 VUs prealocados e limite de 120. Foram concluídas 391 iterações, sem nenhuma descartada, com 1.957 requests HTTP (60,57 requests/s). Todos os checks passaram, e as taxas de erro de aplicação e de transporte ficaram em 0%. Os thresholds de latência foram excedidos:
 
-- `GET /products`: média de 762,84 ms (SLO: até 400 ms).
-- `GET /search/products`: média de 1,82 s (SLO: até 400 ms).
+- `GET /products`: média de 718,60 ms (SLO: até 400 ms).
+- `GET /search/products`: média de 1,68 s (SLO: até 400 ms).
 
-Os thresholds falharem nessa rodada é o resultado esperado da investigação: as duas rotas ultrapassaram o SLO de latência. Os artefatos da execução estão em `test/k6/results/open-load-v60-dashboard.html`, `test/k6/results/open-load-v60-summary.json` e `test/k6/results/open-load-v60-metrics.json`.
+Na rodada fechada, com carga baixa, as mesmas rotas ficaram em cerca de 59 ms. Ou seja, a lentidão aparece com o aumento da carga.
 
-Detalhes das requests, métricas e resultados do bônus estão em [EVIDENCIAS_BONUS.md](EVIDENCIAS_BONUS.md).
+Explicação, prints, trechos de código e métricas estão em [EVIDENCIAS_BONUS.md](EVIDENCIAS_BONUS.md).
 
 ### Reproduzir a execução do bônus
 
-Com a API já iniciada em outro terminal, execute os comandos abaixo na raiz do projeto, em um terminal PowerShell. Essa configuração reproduz o modelo aberto usado como evidência: 13 iterações por segundo durante 30 segundos, com 60 VUs prealocados e limite de 100.
+Com a API já iniciada em outro terminal, execute na raiz do projeto.
+
+PowerShell:
 
 ```powershell
 $env:BASE_URL = 'http://127.0.0.1:3000'
 $env:RUN_MODE = 'open'
 $env:ARRIVAL_RATE = '13'
 $env:DURATION = '30s'
-$env:PREALLOCATED_VUS = '60'
-$env:MAX_VUS = '100'
+$env:PREALLOCATED_VUS = '80'
+$env:MAX_VUS = '120'
 $env:K6_WEB_DASHBOARD = 'true'
-$env:K6_WEB_DASHBOARD_EXPORT = 'test/k6/results/open-load-v60-dashboard.html'
+$env:K6_WEB_DASHBOARD_EXPORT = 'test/k6/results/open-load-dashboard.html'
 $env:K6_WEB_DASHBOARD_PERIOD = '1s'
 
-k6 run --out json=test/k6/results/open-load-v60-metrics.json --summary-export test/k6/results/open-load-v60-summary.json .\test\k6\main.js
+k6 run --summary-export test/k6/results/open-load-summary.json .\test\k6\main.js
 ```
 
-Ao final, o k6 salva o dashboard HTML, as métricas brutas e o sumário nos caminhos configurados acima. Como o teste verifica endpoints que ultrapassam o SLO de 400 ms, é esperado que os thresholds de latência apareçam como falhos e que o k6 encerre com indicação de threshold excedido. Isso é o resultado medido pelo exercício, não um erro de sintaxe do script. Os thresholds de erros de aplicação e de iterações descartadas devem ser avaliados separadamente no resultado.
+Bash:
 
-Uma nova execução com esses mesmos caminhos substitui os três artefatos existentes. Se quiser preservar a rodada atual, copie os arquivos ou altere os nomes de saída antes de rodar novamente.
+```bash
+BASE_URL=http://127.0.0.1:3000 RUN_MODE=open ARRIVAL_RATE=13 DURATION=30s PREALLOCATED_VUS=80 MAX_VUS=120 \
+K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=test/k6/results/open-load-dashboard.html K6_WEB_DASHBOARD_PERIOD=1s \
+k6 run --summary-export test/k6/results/open-load-summary.json test/k6/main.js
+```
+
+Ao final, o k6 salva o dashboard HTML e o sumário nos caminhos acima. Como essa carga leva os endpoints a passarem do SLO de 400 ms, é esperado que os thresholds de latência falhem e que o k6 termine avisando que eles foram excedidos. Esse é o resultado que o exercício pede para medir, e não um erro no script. Os thresholds de erros de aplicação, checks e iterações descartadas devem passar.
+
+Uma nova execução com esses caminhos substitui os arquivos existentes. Para preservar a rodada atual, copie os arquivos ou mude os nomes de saída antes de rodar de novo.
